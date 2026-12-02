@@ -4,28 +4,55 @@
 
 import 'dart:convert';
 
-ModelData modelDataFromJson(String str) => ModelData.fromJson(json.decode(str));
+PremierLeagueModel premierLeagueModelFromJson(String str) =>
+    PremierLeagueModel.fromJson(json.decode(str));
 
-String modelDataToJson(ModelData data) => json.encode(data.toJson());
+String premierLeagueModelToJson(PremierLeagueModel data) =>
+    json.encode(data.toJson());
 
-class ModelData {
-  final List<Map<String, String?>> teams;
+class PremierLeagueModel {
+  List<Team> teams;
 
-  ModelData({required this.teams});
+  PremierLeagueModel({required this.teams});
 
-  factory ModelData.fromJson(Map<String, dynamic> json) => ModelData(
-    teams: List<Map<String, String?>>.from(
-      json["teams"].map(
-        (x) => Map.from(x).map((k, v) => MapEntry<String, String?>(k, v)),
-      ),
-    ),
+  factory PremierLeagueModel.fromJson(Map<String, dynamic> json) =>
+      PremierLeagueModel(
+        teams: List<Team>.from(json["teams"].map((x) => Team.fromJson(x))),
+      );
+
+  Map<String, dynamic> toJson() => {
+    "teams": List<dynamic>.from(teams.map((x) => x.toJson())),
+  };
+}
+
+class Team {
+  String idTeam;
+  String strTeam;
+  String strStadium;
+  String strBadge;
+  String strDescriptionEn;
+
+  Team({
+    required this.idTeam,
+    required this.strTeam,
+    required this.strStadium,
+    required this.strBadge,
+    required this.strDescriptionEn,
+  });
+
+  factory Team.fromJson(Map<String, dynamic> json) => Team(
+    idTeam: json["idTeam"] ?? "",
+    strTeam: json["strTeam"] ?? "",
+    strStadium: json["strStadium"] ?? "",
+    strBadge: json["strBadge"] ?? "",
+    strDescriptionEn: json["strDescriptionEN"] ?? "",
   );
 
   Map<String, dynamic> toJson() => {
-    "teams": List<dynamic>.from(
-      teams.map(
-        (x) => Map.from(x).map((k, v) => MapEntry<String, dynamic>(k, v)),
-      ),
-    ),
+    "idTeam": idTeam,
+    "strTeam": strTeam,
+    "strStadium": strStadium,
+    "strBadge": strBadge,
+    "strDescriptionEn": strDescriptionEn,
   };
 }

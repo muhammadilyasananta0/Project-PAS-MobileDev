@@ -1,117 +1,100 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_application_pas/componets/controller/list_page_controller.dart';
-import 'package:get/get.dart';
-
 import 'package:flutter_application_pas/pages/detail_tim_page.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter_application_pas/models/team_model.dart';
 
-class FeatPage extends StatelessWidget {
-  FeatPage({super.key});
+class FeatPage extends StatefulWidget {
+  const FeatPage({super.key});
 
-  final controller = Get.put(ListPageController());
+  @override
+  State<FeatPage> createState() => _FeatPageState();
+}
+
+class _FeatPageState extends State<FeatPage> {
+  List<Team> teams = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    getTeams();
+  }
+
+  Future<void> getTeams() async {
+    try {
+      final response = await http.get(
+        Uri.parse(
+          'https://www.thesportsdb.com/api/v1/json/123/search_all_teams.php?l=English%20Premier%20League',
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final model = premierLeagueModelFromJson(response.body);
+
+        if (!mounted) return;
+
+        setState(() {
+          teams = model.teams;
+          isLoading = false;
+        });
+      } else {
+        if (!mounted) return;
+
+        setState(() {
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Home')),
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+    if (teams.isEmpty) {
+      return const Center(child: Text('Data klub tidak ditemukan'));
+    }
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Tim Premier League',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+    return ListView.builder(
+      itemCount: teams.length,
+      itemBuilder: (context, index) {
+        final team = teams[index];
+
+        return Card(
+          margin: const EdgeInsets.all(10),
+          child: ListTile(
+            leading: Image.network(
+              team.strBadge,
+              width: 50,
+              height: 50,
+              errorBuilder: (context, error, stackTrace) {
+                return const Icon(Icons.sports_soccer);
+              },
             ),
-
-            const SizedBox(height: 16),
-
-            Obx(() {
-              if (controller.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (controller.errorMessage.isNotEmpty) {
-                return Center(child: Text(controller.errorMessage.value));
-              }
-
-              return SizedBox(
-                height: 180,
-
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: controller.teams.length,
-
-                  itemBuilder: (context, index) {
-                    final team = controller.teams[index];
-
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(12),
-
-                      onTap: () {
-                        final idTeam = team['idTeam'];
-
-                        if (idTeam == null || idTeam.isEmpty) {
-                          Get.snackbar('Error', 'ID tim tidak ditemukan');
-                          return;
-                        }
-
-                        Get.to(() => DetailTimPage(teamId: idTeam));
-                      },
-
-                      child: Container(
-                        width: 150,
-                        margin: const EdgeInsets.only(right: 12),
-                        padding: const EdgeInsets.all(10),
-
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade100,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-
-                          children: [
-                            Expanded(
-                              child: Image.network(
-                                team['strBadge'] ?? '',
-                                fit: BoxFit.contain,
-
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(
-                                    Icons.sports_soccer,
-                                    size: 50,
-                                  );
-                                },
-                              ),
-                            ),
-
-                            const SizedBox(height: 8),
-
-                            Text(
-                              team['strTeam'] ?? 'Nama Tim',
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
+            title: Text(team.strTeam),
+            subtitle: Text(team.strStadium),
+            trailing: const Icon(Icons.arrow_forward_ios),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) {
+                    return DetailTimPage(team: team);
                   },
                 ),
               );
-            }),
-          ],
-        ),
-      ),
+            },
+          ),
+        );
+      },
     );
   }
 }
